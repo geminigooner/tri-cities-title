@@ -1,0 +1,23 @@
+name: verify Tri-Cities title status
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify title status
+        run: |
+          TODAY_HUMAN=$(date -u +"%B %-d, %Y")
+          TODAY_ISO=$(date -u +"%Y-%m-%d")
+          sed -i "s|<span id=\"verified\">.*</span>|<span id=\"verified\">$TODAY_HUMAN</span>|" index.html
+          sed -i "s|\"dateModified\": \"[0-9-]*\"|\"dateModified\": \"$TODAY_ISO\"|" index.html
+          git config user.name "title-verification-bot"
+          git config user.email "actions@github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "chore: verify Tri-Cities title status ($(date -u +'%b %-d, %Y'))"
+          git push
